@@ -69,8 +69,8 @@ export function InterviewMediaPanel({
     }
     autoStartAttempted.current = true;
 
-    void startCamera().then(() => {
-      proctoring.sendSignal({ cameraState: "started" });
+    void startCamera().then((started) => {
+      if (started) proctoring.sendSignal({ cameraState: "started" });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoStartCamera]);
@@ -94,8 +94,9 @@ export function InterviewMediaPanel({
       stopCamera();
       proctoring.sendSignal({ cameraState: "stopped" });
     } else {
-      await startCamera();
-      proctoring.sendSignal({ cameraState: "started" });
+      if (await startCamera()) {
+        proctoring.sendSignal({ cameraState: "started" });
+      }
     }
   };
 

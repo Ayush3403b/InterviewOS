@@ -133,36 +133,38 @@ export default function LoginPage() {
           Sign in
         </Button>
 
-        {/* --- DEV DEMO QUICK LOGIN (REMOVABLE) --- */}
-        <div className="mt-6 rounded-lg border border-slate-700/60 bg-slate-800/40 p-3 text-xs text-slate-300">
-          <div className="mb-2 flex items-center justify-between font-semibold text-slate-200">
-            <span>🧪 Developer Quick Demo Accounts</span>
-            <span className="text-[10px] text-slate-400 font-normal">Pass: DemoPassword123!</span>
+        {/* --- DEV DEMO QUICK LOGIN - never in production builds --- */}
+        {import.meta.env.DEV && (
+          <div className="mt-6 rounded-lg border border-slate-700/60 bg-slate-800/40 p-3 text-xs text-slate-300">
+            <div className="mb-2 flex items-center justify-between font-semibold text-slate-200">
+              <span>🧪 Developer Quick Demo Accounts</span>
+              <span className="text-[10px] text-slate-400 font-normal">Pass: DemoPassword123!</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => handleQuickDemo("demo.student@interviewos.local")}
+                className="rounded bg-slate-700/80 px-2 py-1.5 text-center text-slate-200 hover:bg-slate-600 transition"
+              >
+                🎓 Student
+              </button>
+              <button
+                type="button"
+                onClick={() => handleQuickDemo("demo.recruiter@interviewos.local")}
+                className="rounded bg-slate-700/80 px-2 py-1.5 text-center text-slate-200 hover:bg-slate-600 transition"
+              >
+                💼 Recruiter
+              </button>
+              <button
+                type="button"
+                onClick={() => handleQuickDemo("demo.admin@interviewos.local")}
+                className="rounded bg-slate-700/80 px-2 py-1.5 text-center text-slate-200 hover:bg-slate-600 transition"
+              >
+                👑 Admin
+              </button>
+            </div>
           </div>
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => handleQuickDemo("demo.student@interviewos.local")}
-              className="rounded bg-slate-700/80 px-2 py-1.5 text-center text-slate-200 hover:bg-slate-600 transition"
-            >
-              🎓 Student
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickDemo("demo.recruiter@interviewos.local")}
-              className="rounded bg-slate-700/80 px-2 py-1.5 text-center text-slate-200 hover:bg-slate-600 transition"
-            >
-              💼 Recruiter
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickDemo("demo.admin@interviewos.local")}
-              className="rounded bg-slate-700/80 px-2 py-1.5 text-center text-slate-200 hover:bg-slate-600 transition"
-            >
-              👑 Admin
-            </button>
-          </div>
-        </div>
+        )}
         {/* ---------------------------------------- */}
       </form>
     </AuthLayout>

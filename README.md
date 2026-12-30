@@ -35,9 +35,7 @@ The API listens on `http://localhost:5000`, the web app on
 npm test --workspace api         # backend unit tests (vitest)
 ```
 
-There's no frontend test suite yet - `npm run build --workspace web`
-(which runs `tsc -b` first) is the closest thing to a correctness
-check on that side today.
+`npm test --workspace web` runs the frontend tests.
 
 ## Running with Docker
 
@@ -57,6 +55,54 @@ reverse-proxying `/api` and `/socket.io` to the API container - see
 service regardless of what's in your local `.env` - everything else
 in `services/api/.env` (JWT secret, SMTP, AI provider keys) is used
 as-is.
+
+## Roles and dashboards
+
+`/app` shows a different dashboard and menu for each role:
+
+| Role | Dashboard | Menu |
+| --- | --- | --- |
+| Student | Practice interviews and scores | Tests, Analytics, Resume |
+| Recruiter, Faculty | Their own tests, submissions, pass rate, flags | Tests, Flagged |
+| Admin, Super Admin | Platform totals, newest users, AI spend | Users, Tests, Flagged |
+
+New sign-ups are students. Admins change roles and suspend accounts on the
+Users page; only a super admin can manage other admins. To create the first
+super admin, register normally, then run:
+
+```bash
+npm run set-role -- you@example.com super_admin
+```
+
+A new kind of user (institutions, for example) needs an entry in
+`apps/web/src/routes/roles.ts`, a dashboard in `apps/web/src/pages/HomePage.tsx`,
+and its role in the API's `UserRole`.
+
+## Hosting on free tiers
+
+`render.yaml` describes the API and the web app for Render's free plan, with
+the database on a free MongoDB Atlas cluster.
+
+1. Create the Atlas cluster, allow connections from anywhere (free Render
+   services have no fixed IP) and copy its connection string.
+2. In Render, create a Blueprint from this repository and fill in the values it
+   asks for. `CLIENT_URL` is the web app's address and `VITE_API_URL` is the
+   API's. If you don't know them yet, enter a guess, correct it after the first
+   deploy, then redeploy both.
+3. Create the first super admin with the `set-role` command above, with
+   `MONGO_URI` set to the Atlas connection string.
+
+Worth knowing:
+
+- **Email must work**, because people can't log in until they verify their
+  address. Free Render services block SMTP ports 465 and 587, so choose a
+  provider that also accepts port 2525.
+- **The API sleeps when idle** on the free plan, so the first request after a
+  quiet spell is slow. Open the app a few minutes before a scheduled test.
+- **Rate limits** rely on `TRUST_PROXY_HOPS` matching the number of proxies in
+  front of the API. If unrelated visitors get "Too many requests", check it.
+- The camera-monitoring files are only downloaded when someone starts a
+  proctored interview or test. The other pages stay small.
 
 ## CI
 

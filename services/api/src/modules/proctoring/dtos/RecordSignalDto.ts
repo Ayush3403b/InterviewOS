@@ -75,6 +75,10 @@ export interface RecordSignalDto {
 
   frameBase64?: string;
 
+  identityMismatch?: boolean;
+
+  identityConfidence?: number;
+
   extra?: Record<string, unknown>;
 }
 

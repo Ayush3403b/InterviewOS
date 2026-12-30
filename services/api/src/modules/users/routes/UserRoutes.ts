@@ -1,8 +1,10 @@
 import { Router } from "express";
 
-import { userController } from "../../../container";
+import { adminUserController, userController } from "../../../container";
 
 import { authMiddleware } from "../../../middlewares/auth.middleware";
+
+import { authorize } from "../../../middlewares/authorize.middleware";
 
 import { validate } from "../../../middlewares/validate.middleware";
 
@@ -10,7 +12,23 @@ import { UpdateProfileSchema } from "../validations/UpdateProfileValidation";
 
 import { ChangePasswordSchema } from "../validations/ChangePasswordValidation";
 
+import { UserRole } from "../types/user.types";
+
 const router = Router();
+
+router.get(
+  "/",
+  authMiddleware,
+  authorize(UserRole.ADMIN, UserRole.SUPER_ADMIN),
+  adminUserController.list
+);
+
+router.patch(
+  "/:id/access",
+  authMiddleware,
+  authorize(UserRole.ADMIN, UserRole.SUPER_ADMIN),
+  adminUserController.updateAccess
+);
 
 router.get(
   "/me",

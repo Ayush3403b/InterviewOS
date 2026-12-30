@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   BookOpen,
-  ChevronRight,
   Clock,
   Plus,
   Sparkles,
@@ -27,7 +26,7 @@ function getGreeting() {
   return "Good evening";
 }
 
-export default function DashboardPage() {
+export default function StudentDashboardPage() {
   const user = useAuthStore((state) => state.user);
   const navigate = useNavigate();
 
@@ -169,20 +168,9 @@ export default function DashboardPage() {
 
           {/* ── Recent Interviews ──────────────────────────────── */}
           <div>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="font-display text-base font-semibold text-ink">
-                Recent Interviews
-              </h2>
-              {sessions.data && sessions.data.length > 0 && (
-                <button
-                  onClick={() => navigate("/app/interviews")}
-                  className="flex items-center gap-1 text-xs font-medium text-signal hover:text-signal-strong"
-                >
-                  View all
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
+            <h2 className="mb-4 font-display text-base font-semibold text-ink">
+              Recent Interviews
+            </h2>
 
             {sessions.isLoading && (
               <div className="space-y-2.5">

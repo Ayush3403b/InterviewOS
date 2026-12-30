@@ -167,7 +167,9 @@ export function ProctoringInitChecklist({
                 <span>Proctoring & Biometrics</span>
               </div>
               <p className="text-[11px] leading-relaxed text-ink-soft">
-                Automated camera, voice detection, and browser telemetry ensure test integrity. Evidence is retained for 30 days and accessible only by evaluators.
+                Your camera, microphone and browser activity are monitored during this session. We take a photo of you now
+                and compare your face with it as you go. If something looks wrong, a still picture from your camera is
+                saved for evaluators to review. Flagged events and their pictures are deleted after 30 days. The first photo is kept with your result.
               </p>
               <label className="mt-2.5 flex items-start gap-2.5 cursor-pointer font-medium text-ink bg-surface/70 p-2 rounded-lg border border-line/60">
                 <input
@@ -177,7 +179,7 @@ export function ProctoringInitChecklist({
                   className="mt-0.5 rounded border-line text-signal focus:ring-signal"
                 />
                 <span className="text-[11px] leading-tight select-none">
-                  I consent to automated proctoring & video/audio analysis.
+                  I consent to automated proctoring, video/audio analysis, face comparison and saved still pictures.
                 </span>
               </label>
             </div>
@@ -185,7 +187,7 @@ export function ProctoringInitChecklist({
 
           <div className="text-[11px] text-ink-soft/70 flex items-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5 text-signal shrink-0" />
-            <span>AI models run on-device for maximum privacy & low latency.</span>
+            <span>Analysis runs on your device. Video is never recorded or streamed.</span>
           </div>
         </div>
 

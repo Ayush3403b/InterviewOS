@@ -25,6 +25,15 @@
   --color-live: #12b76a;
   --color-warn: #d97706;
   --color-danger: #dc2626;
+
+  --animate-rise-in: rise-in 0.5s ease-out backwards;
+
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
 }
 
 body {
@@ -49,6 +58,7 @@ h3,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }

@@ -1,0 +1,73 @@
+# Free-tier hosting on Render: the API plus the web app as a static site.
+# Render asks for every "sync: false" value when you create the Blueprint.
+# See "Hosting on free tiers" in README.md.
+
+services:
+  - type: web
+    name: interviewos-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev --workspace api --workspace @interviewos/types && npm run build --workspace api
+    startCommand: node services/api/dist/server.js
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      # Render doesn't document its proxy count. 1 can't be spoofed but may be
+      # too low - if visitors share one rate limit, check the real count.
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 15m
+      - key: MONGO_URI
+        sync: false
+      # The web app's address, no trailing slash.
+      - key: CLIENT_URL
+        sync: false
+      # Free Render services block SMTP ports 465 and 587, so the email
+      # provider must offer another one. 2525 is the usual alternative.
+      - key: SMTP_PORT
+        value: "2525"
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: AI_EVALUATION_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
+
+  - type: web
+    name: interviewos-web
+    runtime: static
+    buildCommand: npm ci --include=dev && npm run build --workspace web
+    staticPublishPath: apps/web/dist
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # The API's address, no trailing slash.
+      - key: VITE_API_URL
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      # Large and rarely changed: let returning candidates reuse them.
+      - path: /wasm/*
+        name: Cache-Control
+        value: public, max-age=604800
+      - path: /models/*
+        name: Cache-Control
+        value: public, max-age=604800

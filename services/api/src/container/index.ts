@@ -1,6 +1,11 @@
 import { UserRepository } from "../modules/users/repositories/UserRepository";
 import { UserService } from "../modules/users/services/UserService";
 import UserController from "../modules/users/controllers/UserController";
+import { AdminUserService } from "../modules/users/services/AdminUserService";
+import AdminUserController from "../modules/users/controllers/AdminUserController";
+
+import { DashboardRepository } from "../modules/dashboard/repositories/DashboardRepository";
+import DashboardController from "../modules/dashboard/controllers/DashboardController";
 
 import { AuthService } from "../modules/auth/services/AuthService";
 import AuthController from "../modules/auth/controllers/AuthController";
@@ -492,6 +497,18 @@ const interviewOrchestrator =
 const userController =
   new UserController(userService);
 
+const adminUserController =
+  new AdminUserController(
+    new AdminUserService(
+      userRepository,
+      refreshTokenService,
+      auditLogService
+    )
+  );
+
+const dashboardController =
+  new DashboardController(new DashboardRepository());
+
 const authController =
   new AuthController(authService, auditLogService);
 
@@ -565,6 +582,10 @@ export {
   authService,
 
   userController,
+
+  adminUserController,
+
+  dashboardController,
 
   authController,
 

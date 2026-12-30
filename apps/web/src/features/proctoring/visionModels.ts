@@ -1,9 +1,7 @@
-import {
-  FaceLandmarker,
-  FilesetResolver,
-} from "@mediapipe/tasks-vision";
-import * as tf from "@tensorflow/tfjs";
-import * as cocoSsd from "@tensorflow-models/coco-ssd";
+// Types only: the libraries are over 1 MB, so each loader below imports
+// them on first use instead of adding them to every page's download.
+import type { FaceLandmarker, FilesetResolver } from "@mediapipe/tasks-vision";
+import type { ObjectDetection } from "@tensorflow-models/coco-ssd";
 
 /**
  * Default hosted MediaPipe assets (Google's CDN). Fine for getting
@@ -23,34 +21,42 @@ export const CDN_MODEL_ASSET_PATH =
 type WasmFileset = Awaited<ReturnType<typeof FilesetResolver.forVisionTasks>>;
 
 let sharedLandmarkerPromise: Promise<FaceLandmarker> | null = null;
-let sharedCocoSsdPromise: Promise<cocoSsd.ObjectDetection> | null = null;
+let sharedCocoSsdPromise: Promise<ObjectDetection> | null = null;
 let sharedTfReadyPromise: Promise<void> | null = null;
+
+/** Blendshapes give eye direction/closure; the matrix gives true head angles. */
+const LANDMARKER_OPTIONS = {
+  runningMode: "VIDEO",
+  numFaces: 3,
+  outputFaceBlendshapes: true,
+  outputFacialTransformationMatrixes: true,
+} as const;
 
 async function createLandmarkerWithFallback(
   fileset: WasmFileset,
   modelAssetPath: string
 ): Promise<FaceLandmarker> {
+  const { FaceLandmarker } = await import("@mediapipe/tasks-vision");
+
   try {
-    return await FaceLandmarker.createFromOptions(fileset, {
-      baseOptions: {
-        modelAssetPath,
-        delegate: "GPU",
-      },
-      runningMode: "VIDEO",
-      numFaces: 3,
-    });
-  } catch (gpuError) {
-    console.warn(
-      "[MediaPipe] GPU delegate failed (WebGL/hardware acceleration unavailable), falling back to CPU delegate:",
-      gpuError
-    );
     return await FaceLandmarker.createFromOptions(fileset, {
       baseOptions: {
         modelAssetPath,
         delegate: "CPU",
       },
-      runningMode: "VIDEO",
-      numFaces: 3,
+      ...LANDMARKER_OPTIONS,
+    });
+  } catch (cpuError) {
+    console.warn(
+      "[MediaPipe] CPU delegate failed, falling back to GPU delegate:",
+      cpuError
+    );
+    return await FaceLandmarker.createFromOptions(fileset, {
+      baseOptions: {
+        modelAssetPath,
+        delegate: "GPU",
+      },
+      ...LANDMARKER_OPTIONS,
     });
   }
 }
@@ -59,7 +65,8 @@ async function createLandmarkerWithFallback(
  * Loads the FaceLandmarker with multi-tier fallback:
  * 1. Local same-origin /wasm + /models/face_landmarker.task (instant, no CORS/CDN block)
  * 2. Public Google / jsDelivr CDN
- * 3. GPU -> CPU delegate fallback
+ * 3. CPU -> GPU delegate fallback (CPU is as fast per frame here, and the GPU
+ *    one freezes the page for several seconds on its first frame)
  */
 export async function getFaceLandmarker(
   wasmBase?: string,
@@ -67,6 +74,8 @@ export async function getFaceLandmarker(
 ): Promise<FaceLandmarker> {
   if (!sharedLandmarkerPromise) {
     sharedLandmarkerPromise = (async () => {
+      const { FilesetResolver } = await import("@mediapipe/tasks-vision");
+
       // 1. Try specified custom or local self-hosted assets first
       try {
         const base = wasmBase || LOCAL_WASM_BASE;
@@ -90,16 +99,31 @@ export async function getFaceLandmarker(
   return sharedLandmarkerPromise;
 }
 
+/** Keep in step with the installed @tensorflow/tfjs-backend-wasm version. */
+const TFJS_WASM_PATH = "/wasm/tfjs/";
+
 /**
- * Initializes the TensorFlow.js backend (WebGL where available,
- * falling back to whatever `tf.ready()` picks). Cheap to call
- * repeatedly - `tf.ready()` itself is idempotent - but this keeps a
- * single shared promise so init-step timing only reflects the first
- * real load.
+ * Prefers WebAssembly over WebGL: on integrated GPUs, WebGL spends
+ * 20+ seconds compiling shaders on first use and freezes the page
+ * while it does. WebGL (then CPU) remains the fallback.
  */
+async function initTensorflow(): Promise<void> {
+  const [tf, { setWasmPaths }] = await Promise.all([
+    import("@tensorflow/tfjs"),
+    import("@tensorflow/tfjs-backend-wasm"),
+  ]);
+  setWasmPaths(TFJS_WASM_PATH);
+  const usingWasm = await tf.setBackend("wasm").catch(() => false);
+  if (!usingWasm && !(await tf.setBackend("webgl").catch(() => false))) {
+    await tf.setBackend("cpu");
+  }
+  await tf.ready();
+}
+
+/** Prepares TensorFlow.js once; every caller shares the same promise. */
 export function getTfReady(): Promise<void> {
   if (!sharedTfReadyPromise) {
-    sharedTfReadyPromise = tf.ready().catch((error) => {
+    sharedTfReadyPromise = initTensorflow().catch((error) => {
       sharedTfReadyPromise = null;
       throw error;
     });
@@ -115,11 +139,12 @@ export function getTfReady(): Promise<void> {
  * interview doesn't stall on a model download later - the returned
  * model instance is reused by whichever hook runs detection.
  */
-export function getCocoSsdModel(): Promise<cocoSsd.ObjectDetection> {
+export function getCocoSsdModel(): Promise<ObjectDetection> {
   if (!sharedCocoSsdPromise) {
-    sharedCocoSsdPromise = getTfReady().then(() =>
-      cocoSsd.load({ base: "lite_mobilenet_v2" })
-    ).catch((error) => {
+    sharedCocoSsdPromise = Promise.all([
+      import("@tensorflow-models/coco-ssd"),
+      getTfReady(),
+    ]).then(([cocoSsd]) => cocoSsd.load({ base: "lite_mobilenet_v2" })).catch((error) => {
       sharedCocoSsdPromise = null;
       throw error;
     });

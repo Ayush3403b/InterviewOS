@@ -117,7 +117,7 @@ export class RuleBasedProctoringAgent implements IProctoringAgent {
       flags.push({
         type: ProctoringFlagType.IDENTITY_MISMATCH,
         severity: ProctoringSeverity.HIGH,
-        message: "Facial identity mismatch detected against baseline reference.",
+        message: "The person on camera may not match the photo taken at the start.",
         confidence: input.identityConfidence ?? 0.85,
         metadata: { identityConfidence: input.identityConfidence },
       });

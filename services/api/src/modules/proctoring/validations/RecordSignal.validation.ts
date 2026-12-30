@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { ProctoredSubjectType } from "../types/proctoring.types";
+import { IMAGE_DATA_URL_PATTERN, ProctoredSubjectType } from "../types/proctoring.types";
 
 export const RecordSignalSchema = z.object({
   faceCount: z.number().min(0).max(20).optional(),
@@ -91,7 +91,11 @@ export const RecordSignalSchema = z.object({
   // ~500KB of base64 - generous for a compressed, low-res JPEG frame,
   // while bounding storage/DoS risk now that this gets persisted as
   // event evidence (see RuleBasedProctoringAgent's evidence attachment).
-  frameBase64: z.string().max(500_000).optional(),
+  frameBase64: z.string().max(500_000).regex(IMAGE_DATA_URL_PATTERN).optional(),
+
+  identityMismatch: z.boolean().optional(),
+
+  identityConfidence: z.number().min(0).max(1).optional(),
 
   extra: z.record(z.string(), z.unknown()).optional(),
 });

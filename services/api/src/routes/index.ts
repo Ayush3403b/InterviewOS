@@ -18,6 +18,7 @@ import reportRoutes from "../modules/report/routes/ReportRoutes";
 import auditLogRoutes from "../modules/audit-log/routes/AuditLogRoutes";
 import telemetryRoutes from "../modules/telemetry/routes/TelemetryRoutes";
 import { codingRoutes } from "../modules/coding";
+import dashboardRoutes from "../modules/dashboard/routes/DashboardRoutes";
 import mcqTestRoutes from "../modules/mcq-test/routes/McqTestRoutes";
 import mcqAttemptRoutes from "../modules/mcq-test/routes/McqAttemptRoutes";
 const router = Router();
@@ -57,6 +58,8 @@ router.use("/audit-logs", auditLogRoutes);
 router.use("/telemetry", telemetryRoutes);
 
 router.use("/coding", codingRoutes);
+
+router.use("/dashboard", dashboardRoutes);
 
 router.use("/mcq-tests", mcqTestRoutes);
 

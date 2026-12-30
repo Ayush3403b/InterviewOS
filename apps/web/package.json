@@ -14,14 +14,18 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
+    "@interviewos/config": "*",
+    "@interviewos/types": "*",
+    "@interviewos/utils": "*",
     "@mediapipe/tasks-vision": "^0.10.22",
-    "@tensorflow-models/coco-ssd": "^2.2.3",
-    "@tensorflow/tfjs": "^4.22.0",
     "@tailwindcss/vite": "^4.3.2",
     "@tanstack/react-query": "^5.101.2",
+    "@tensorflow-models/coco-ssd": "^2.2.3",
+    "@tensorflow/tfjs": "^4.22.0",
+    "@tensorflow/tfjs-backend-wasm": "^4.22.0",
+    "@vladmandic/face-api": "^1.7.15",
     "axios": "^1.18.1",
     "clsx": "^2.1.1",
-    "framer-motion": "^12.42.2",
     "lucide-react": "^1.23.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
@@ -30,10 +34,7 @@
     "socket.io-client": "^4.8.3",
     "tailwindcss": "^4.3.2",
     "zod": "^4.4.3",
-    "zustand": "^5.0.14",
-    "@interviewos/types": "*",
-    "@interviewos/config": "*",
-    "@interviewos/utils": "*"
+    "zustand": "^5.0.14"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

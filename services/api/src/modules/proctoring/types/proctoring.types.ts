@@ -143,6 +143,13 @@ export enum ProctoringEventStatus {
   DISMISSED = "DISMISSED",
 }
 
+/**
+ * Camera pictures are only accepted as inline images: they're rendered
+ * in a recruiter's browser, so a remote URL must never get through.
+ */
+export const IMAGE_DATA_URL_PATTERN =
+  /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/;
+
 /* -------------------------------------------------------------------------- */
 /*                             Proctoring Session                             */
 /* -------------------------------------------------------------------------- */

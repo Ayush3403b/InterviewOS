@@ -122,6 +122,14 @@ export interface ProctoringSignal {
 
   /** A speech-to-text snippet from the live transcript. */
   voiceTranscriptSnippet?: string;
+
+  /** The person on camera doesn't match the baseline photo - see useIdentityCheck.ts. */
+  identityMismatch?: boolean;
+  /** 0-1 confidence in the mismatch. */
+  identityConfidence?: number;
+
+  /** JPEG data URL, attached by useProctoring when a violation needs evidence. */
+  frameBase64?: string;
 }
 
 export interface ProctoringWarningPayload {
@@ -133,6 +141,13 @@ export interface ProctoringAlertPayload extends ProctoringWarningPayload {
   subjectType: ProctoredSubjectType;
   subjectId: string;
   status: ProctoringSessionStatus;
+}
+
+/** Sent to the candidate once their session is open. */
+export interface ProctoringJoinedPayload {
+  subjectId: string;
+  /** The session's original baseline photo, kept across reloads. */
+  referenceFrame?: string;
 }
 
 export interface UseProctoringOptions {
@@ -152,6 +167,10 @@ export interface UseProctoringOptions {
    *  monitoring simply doesn't run without it. */
   stream?: MediaStream | null;
 
+  /** Set when the camera is mandatory but currently off - reported as
+   *  "no face" for as long as it lasts. */
+  cameraMissing?: boolean;
+
   /** Block the native right-click menu and copy/paste, instead of
    *  just reporting the attempt. Defaults to false (report only). */
   blockRightClick?: boolean;
@@ -166,7 +185,7 @@ export interface UseProctoringOptions {
   /** Whether the candidate provided consent. */
   consentGiven?: boolean;
 
-  /** Version of the consent disclosure (default "1.0"). */
+  /** Version of the consent disclosure (defaults to CONSENT_VERSION). */
   consentVersion?: string;
 
   /** Baseline photo/frame captured during pre-interview checklist. */
@@ -184,6 +203,7 @@ export type ProctoringInitStepId =
   | "tensorflowInit"
   | "cocoSsdLoading"
   | "faceModelLoading"
+  | "identityPhoto"
   | "browserCompatibility"
   | "deviceCompatibility"
   | "internetQuality"

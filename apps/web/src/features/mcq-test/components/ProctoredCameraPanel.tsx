@@ -31,6 +31,8 @@ export function ProctoredCameraPanel({
     accessToken,
     videoRef,
     stream,
+    // The camera is mandatory in a test, so its absence is reported.
+    cameraMissing: !active && !starting,
     consentGiven,
     referenceFrame,
     blockCopyPaste: true,
@@ -38,8 +40,9 @@ export function ProctoredCameraPanel({
   });
 
   const startCamera = async () => {
-    await start();
-    proctoring.sendSignal({ cameraState: "started" });
+    if (await start()) {
+      proctoring.sendSignal({ cameraState: "started" });
+    }
   };
 
   const startCameraOnMount = useEffectEvent(() => void startCamera());

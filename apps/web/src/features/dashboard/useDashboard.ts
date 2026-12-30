@@ -3,13 +3,31 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createSession,
   deleteSession,
+  getAdminOverview,
+  getAiBudget,
   getMySessions,
+  getRecruiterOverview,
   getStatistics,
   startSession,
 } from "./api";
 import type { CreateSessionPayload } from "./types";
 
 const SESSIONS_LIMIT = 10;
+
+export function useRecruiterOverview() {
+  return useQuery({
+    queryKey: ["dashboard", "recruiter"],
+    queryFn: getRecruiterOverview,
+  });
+}
+
+export function useAdminOverview() {
+  return useQuery({ queryKey: ["dashboard", "admin"], queryFn: getAdminOverview });
+}
+
+export function useAiBudget() {
+  return useQuery({ queryKey: ["ai-budget"], queryFn: getAiBudget });
+}
 
 export function useStatistics() {
   return useQuery({

@@ -1,10 +1,16 @@
-import type { ReactNode } from "react";
-import { Navigate, useLocation } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import { useAuthStore } from "../features/auth/store";
+import { workspaceForRole, type Workspace } from "./roles";
 
-export function ProtectedRoute({ children }: { children: ReactNode }) {
+/**
+ * Layout route: signed-out visitors go to login, and signed-in ones
+ * whose workspace isn't in `allow` go to their own dashboard. This only
+ * keeps the UI tidy - the API enforces the real permissions.
+ */
+export function ProtectedRoute({ allow }: { allow?: Workspace[] }) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const role = useAuthStore((state) => state.user?.role);
   const location = useLocation();
 
   if (!isAuthenticated) {
@@ -17,5 +23,9 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
     );
   }
 
-  return <>{children}</>;
+  if (allow && !allow.includes(workspaceForRole(role))) {
+    return <Navigate to="/app" replace />;
+  }
+
+  return <Outlet />;
 }

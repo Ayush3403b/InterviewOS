@@ -11,7 +11,8 @@ export const validate =
     try {
       // Standard payload used by most modules
       const payload = {
-        body: req.body,
+        // Express 5 leaves this undefined when no body was sent.
+        body: req.body ?? {},
         params: req.params,
         query: req.query,
       };

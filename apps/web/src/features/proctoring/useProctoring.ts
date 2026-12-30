@@ -9,15 +9,21 @@ import { useBrowserMonitoring } from "./useBrowserMonitoring";
 import { useDeviceMonitoring } from "./useDeviceMonitoring";
 import { useBehaviorMonitoring } from "./useBehaviorMonitoring";
 import { useAudioMonitoring } from "./useAudioMonitoring";
+import { useIdentityCheck } from "./useIdentityCheck";
+import { captureEvidenceFrame, evidenceReasons, EvidenceThrottle } from "./evidence";
 
 import type {
   ProctoringAlertPayload,
   ProctoringFlag,
+  ProctoringJoinedPayload,
   ProctoringSessionStatus,
   ProctoringSignal,
   ProctoringWarningPayload,
   UseProctoringOptions,
 } from "./types";
+
+/** Bump when the consent wording in ProctoringInitChecklist changes. */
+export const CONSENT_VERSION = "1.1";
 
 export interface UseProctoringResult {
   status: ProctoringSessionStatus;
@@ -40,6 +46,8 @@ export interface UseProctoringResult {
  * session or an MCQ attempt):
  *  - runs on-device face/gaze detection (if available)
  *  - watches tab focus / screen-share
+ *  - checks the person on camera against the baseline photo
+ *  - attaches a snapshot to signals that report a violation
  *  - streams derived signals to the backend every `intervalMs`
  *  - surfaces trust score + any warnings back to the UI
  *  - accepts one-off signals (camera/mic/location/voice) via `sendSignal`
@@ -56,12 +64,13 @@ export function useProctoring(
     accessToken,
     videoRef,
     stream,
+    cameraMissing = false,
     blockRightClick,
     blockCopyPaste,
     intervalMs = 3000,
     screenShareRequired = false,
     consentGiven,
-    consentVersion,
+    consentVersion = CONSENT_VERSION,
     referenceFrame,
   } = options;
 
@@ -73,8 +82,16 @@ export function useProctoring(
   const [connected, setConnected] = useState(false);
 
   const socketRef = useRef<Socket | null>(null);
-  const { snapshotRef, resetGazeAwayDuration, resetEyesClosedDuration } =
-    useFaceTracking(videoRef);
+  const evidenceRef = useRef(new EvidenceThrottle());
+  const cameraMissingRef = useRef(cameraMissing);
+  /** The server's copy, so reloading can't swap in someone else's photo. */
+  const [identityReference, setIdentityReference] = useState<string | null>(null);
+
+  useEffect(() => {
+    cameraMissingRef.current = cameraMissing;
+  }, [cameraMissing]);
+
+  const { snapshotRef } = useFaceTracking(videoRef);
   const tabFocusedRef = useTabFocus();
 
   const sendSignal = useCallback(
@@ -83,10 +100,31 @@ export function useProctoring(
       if (!socket?.connected) {
         return;
       }
-      socket.emit("proctoring:signal", { subjectType, subjectId, ...signal });
+
+      const payload = { ...signal };
+      const reasons = evidenceReasons(signal);
+      const now = Date.now();
+
+      if (evidenceRef.current.isDue(reasons, now)) {
+        const frame = captureEvidenceFrame(videoRef?.current);
+        if (frame) {
+          payload.frameBase64 = frame;
+          evidenceRef.current.markCaptured(reasons, now);
+        }
+      }
+
+      socket.emit("proctoring:signal", { subjectType, subjectId, ...payload });
     },
-    [subjectType, subjectId]
+    [subjectType, subjectId, videoRef]
   );
+
+  useIdentityCheck({
+    videoRef,
+    faceRef: snapshotRef,
+    referenceFrame: identityReference,
+    onMismatch: (identityConfidence) =>
+      sendSignal({ identityMismatch: true, identityConfidence }),
+  });
 
   const { snapshotRef: behaviorSnapshotRef } = useBehaviorMonitoring();
   const { snapshotRef: audioSnapshotRef } = useAudioMonitoring(stream ?? null);
@@ -118,6 +156,10 @@ export function useProctoring(
     });
 
     socket.on("disconnect", () => setConnected(false));
+
+    socket.on("proctoring:joined", (payload: ProctoringJoinedPayload) => {
+      setIdentityReference(payload.referenceFrame ?? null);
+    });
 
     socket.on(
       "proctoring:warning",
@@ -158,11 +200,13 @@ export function useProctoring(
         prevFaceCountRef.current = face.faceCount;
       }
 
-      socket.emit("proctoring:signal", {
-        subjectType,
-        subjectId,
+      sendSignal({
         faceCount: face.ready ? face.faceCount : undefined,
-        faceVisible: face.ready ? face.faceVisible : undefined,
+        faceVisible: face.ready
+          ? face.faceVisible
+          : cameraMissingRef.current
+            ? false
+            : undefined,
         gazeAwayDurationMs: face.ready ? face.gazeAwayDurationMs : undefined,
         facePosition: face.ready ? face.facePosition : undefined,
         headPose: face.ready ? face.headPose : undefined,
@@ -177,11 +221,6 @@ export function useProctoring(
         screenShareRequired,
         connectionUnstable: !socket.connected,
       });
-
-      if (face.ready) {
-        resetGazeAwayDuration();
-        resetEyesClosedDuration();
-      }
     }, intervalMs);
 
     return () => {

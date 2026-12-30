@@ -15,6 +15,7 @@
     "test": "npm test --workspace api && npm test --workspace web",
     "check:routes": "npm run check:routes --workspace api",
     "validate:secrets": "node scripts/validate-secrets.js",
+    "set-role": "node scripts/set-role.js",
     "seed:demo": "node scripts/seed-demo.js",
     "clean:demo": "node scripts/clean-demo.js",
     "backup:db": "node scripts/backup-db.js",

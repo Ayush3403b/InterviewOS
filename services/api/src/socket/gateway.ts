@@ -130,13 +130,17 @@ function registerProctoringGateway(io: Server): void {
           referenceFrame,
         } = parsed.data;
 
+        // The candidate's client compares faces against the session's
+        // first photo, so a reload can't replace it with another person's.
+        let storedReferenceFrame: string | undefined;
+
         if (WATCHER_ROLES.includes(user.role)) {
           // Recruiter/org staff observing a live session.
           socket.join(watchRoom(subjectId));
         } else {
           // Candidate being proctored - start/resume tracking. Throws
           // (-> proctoring:error) unless they own the subject.
-          await proctoringService.startSession(
+          const session = await proctoringService.startSession(
             subjectType,
             subjectId,
             user.sub,
@@ -146,9 +150,14 @@ function registerProctoringGateway(io: Server): void {
           );
 
           socket.join(candidateRoom(subjectId));
+          storedReferenceFrame = session.referenceFrame;
         }
 
-        socket.emit("proctoring:joined", { subjectType, subjectId });
+        socket.emit("proctoring:joined", {
+          subjectType,
+          subjectId,
+          referenceFrame: storedReferenceFrame,
+        });
       } catch (error) {
         socket.emit("proctoring:error", {
           message: (error as Error).message,
@@ -197,7 +206,8 @@ function registerProctoringGateway(io: Server): void {
 
         if (gentleFlags.length) {
           socket.emit("proctoring:warning", {
-            flags: gentleFlags,
+            // The candidate doesn't need their own snapshot echoed back.
+            flags: gentleFlags.map((flag) => ({ ...flag, cameraFrame: undefined })),
             trustScore: result.session.trustScore,
           });
         }

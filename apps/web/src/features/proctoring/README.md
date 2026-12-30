@@ -1,9 +1,9 @@
 # Continuous proctoring (frontend)
 
 Client half of the backend `proctoring` module. Runs face/gaze
-detection **on-device** and streams only small derived signals to
-the backend over Socket.IO — never raw video — which is what keeps
-this scalable.
+detection **on-device** and streams small derived signals to the
+backend over Socket.IO, plus an occasional still picture when a
+violation is reported. Video is never streamed or recorded.
 
 Proctoring is subject-agnostic: every hook takes a `subjectType`
 (`"INTERVIEW"` or `"MCQ_ATTEMPT"`) and that subject's `subjectId`
@@ -19,8 +19,8 @@ fullscreen-exit rules.
 Before tracking starts, run `useProctoringInit()` to gate the
 interview behind a checklist: browser/device compatibility, camera +
 microphone permission, connection quality, model loading (TF.js
-runtime, COCO-SSD object detector, MediaPipe face model), and
-fullscreen.
+runtime, COCO-SSD object detector, MediaPipe face model), an identity
+photo (exactly one recognisable face), and fullscreen.
 
 ```tsx
 import { useProctoringInit, ProctoringInitChecklist, useProctoring } from "@/features/proctoring";
@@ -191,19 +191,14 @@ route that needs it).
    VITE_API_URL=http://localhost:5000
    ```
 
-3. For production, download the two MediaPipe assets once and serve
-   them from your own origin/CDN instead of Google's, then pass them
-   in:
+3. Face tracking, face recognition and the TensorFlow.js runtime are
+   self-hosted under `public/`. The COCO-SSD weights still come from
+   Google's CDN. When upgrading `@tensorflow/tfjs-backend-wasm`, copy
+   its `dist/*.wasm` files over `public/wasm/tfjs/` as well - the
+   versions must match.
 
-   ```ts
-   useFaceTracking(videoRef, {
-     wasmBase: "/assets/mediapipe/wasm",
-     modelAssetPath: "/assets/mediapipe/face_landmarker.task",
-   });
-   ```
-
-   This avoids a third-party CDN dependency and keeps the model
-   fully same-origin/offline-capable.
+Models run on the CPU/WebAssembly on purpose: on integrated GPUs the
+WebGL versions froze the page for 7-27 seconds on first use.
 
 ## Usage
 
@@ -249,22 +244,40 @@ the `/proctoring` socket namespace:
 }
 ```
 
-`facePosition` (`in_frame` / `too_far` / `too_close` / `out_of_frame`
-/ `partially_visible` / `covered`) and `headPose` (`center` / `left`
-/ `right` / `up` / `down` / `behind`) come from lightweight
-2D-landmark heuristics in `useFaceTracking.ts` - not a calibrated 3D
-pose model. The thresholds are reasonable starting points; tune them
-against real footage before relying on them for high-stakes
-decisions. `covered` in particular is inferred (a centered, normally
-posed face vanishing abruptly) rather than directly detected - a
-browser can't confirm actual occlusion.
+`facePosition` is one of `in_frame` / `too_far` / `too_close` /
+`out_of_frame` / `partially_visible` / `covered`; `headPose` is
+`center` / `left` / `right` / `up` / `down` / `behind`. The logic is in
+`faceMetrics.ts`:
 
-No image or video data leaves the browser as part of continuous
-tracking. `frameBase64` exists on the backend's signal type for
-agents that want an occasional snapshot (e.g. identity
-re-verification every 30–60s) — this frontend doesn't send it yet;
-add it deliberately (with clear candidate disclosure) if/when you
-wire up an agent that uses it.
+- Gaze combines head rotation with eye direction, so a turned head with
+  the eyes on the screen isn't flagged, and eyes wandering off are.
+- The first ~5 seconds calibrate the candidate's neutral pose, within
+  limits, so a camera above the screen doesn't skew everything.
+- Conditions must persist (about 1.5s for a direction or missing face)
+  before they're reported.
+
+Thresholds are starting points; tune them against real footage.
+`covered` is inferred (a centred face vanishing), not detected.
+
+## Evidence snapshots
+
+`evidence.ts` attaches a ~15 KB JPEG (`frameBase64`) to signals that
+report a MEDIUM+ violation, at most once per 30 seconds for each kind.
+The backend stores it on the event, which is deleted after 30 days. If
+you add a MEDIUM+ rule to `RuleBasedProctoringAgent`, add it to
+`evidenceReasons` too.
+
+## Identity check
+
+`useIdentityCheck.ts` compares the person on camera with the
+checklist's photo, on-device: every 30 seconds, or every 5 after a
+mismatch. Three mismatches in a row send `identityMismatch`. The server
+returns the session's *original* photo on join, so reloading can't swap
+in someone else's. It confirms the person hasn't changed since the
+start; it doesn't confirm who they are, and look-alikes can pass.
+
+Changing what is collected? Update the consent text in
+`ProctoringInitChecklist.tsx` and bump `CONSENT_VERSION`.
 
 ## Extending detection
 

@@ -1,5 +1,3 @@
-import { motion, useReducedMotion } from "framer-motion";
-
 interface Turn {
   prompt: string;
   status: "scored" | "active" | "queued";
@@ -53,17 +51,13 @@ function StatusTag({ turn }: { turn: Turn }) {
  * marketing copy or a stock illustration.
  */
 export function SessionTurnsSignature() {
-  const prefersReducedMotion = useReducedMotion();
-
   return (
     <div className="w-full max-w-sm space-y-3">
       {TURNS.map((turn, index) => (
-        <motion.div
+        <div
           key={turn.prompt}
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: index * 0.15, duration: 0.5, ease: "easeOut" }}
-          className={`rounded-xl border px-4 py-3.5 backdrop-blur-sm ${
+          style={{ animationDelay: `${index * 0.15}s` }}
+          className={`animate-rise-in rounded-xl border px-4 py-3.5 backdrop-blur-sm ${
             turn.status === "queued"
               ? "border-white/10 bg-white/[0.03]"
               : "border-white/15 bg-white/[0.06]"
@@ -79,7 +73,7 @@ export function SessionTurnsSignature() {
             </p>
             <StatusTag turn={turn} />
           </div>
-        </motion.div>
+        </div>
       ))}
     </div>
   );

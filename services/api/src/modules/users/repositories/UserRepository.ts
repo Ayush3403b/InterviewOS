@@ -1,8 +1,12 @@
+import { FilterQuery } from "mongoose";
+
 import { BaseRepository } from "../../../database/BaseRepository";
 
 import { UserDocument, UserModel } from "../models/UserModel";
 
 import { CreateUserDto } from "../dtos/CreateUser.dto";
+
+import { UserRole, UserStatus } from "../types/user.types";
 
 export class UserRepository extends BaseRepository<UserDocument> {
   constructor() {
@@ -31,6 +35,56 @@ export class UserRepository extends BaseRepository<UserDocument> {
     id: string
   ): Promise<UserDocument | null> {
     return this.model.findById(id);
+  }
+
+  /** Admin listing - newest first, optionally matched on name or email. */
+  public async search(query: {
+    search?: string;
+    role?: UserRole;
+    status?: UserStatus;
+    page: number;
+    limit: number;
+  }) {
+    const filter: FilterQuery<UserDocument> = {};
+
+    if (query.role) filter.role = query.role;
+    if (query.status) filter.status = query.status;
+
+    if (query.search) {
+      const pattern = new RegExp(
+        query.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        "i"
+      );
+      filter.$or = [
+        { email: pattern },
+        { firstName: pattern },
+        { lastName: pattern },
+      ];
+    }
+
+    const [users, total] = await Promise.all([
+      this.model
+        .find(filter)
+        .select("-password")
+        .sort({ createdAt: -1, _id: -1 })
+        .skip((query.page - 1) * query.limit)
+        .limit(query.limit),
+      this.model.countDocuments(filter),
+    ]);
+
+    return { users, total };
+  }
+
+  public async updateAccess(
+    userId: string,
+    changes: { role?: UserRole; status?: UserStatus }
+  ) {
+    return this.model
+      .findByIdAndUpdate(userId, { $set: changes }, {
+        new: true,
+        runValidators: true,
+      })
+      .select("-password");
   }
 
   public async updateLastLogin(userId: string) {

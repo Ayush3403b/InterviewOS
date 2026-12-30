@@ -1,10 +1,14 @@
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 
+import { LabelConfirmer } from "./faceMetrics";
 import { getCocoSsdModel } from "./visionModels";
 
 const SAMPLE_INTERVAL_MS = 1500;
-const CONFIDENCE_THRESHOLD = 0.6;
+const DEFAULT_CONFIDENCE = 0.6;
+/** A phone is small and half-hidden by a hand, so it scores lower.
+ *  Needing two sightings (LabelConfirmer) offsets the extra noise. */
+const CONFIDENCE_BY_CLASS: Record<string, number> = { "cell phone": 0.5 };
 
 /**
  * COCO-SSD's vocabulary is a fixed 80 classes. These are the ones
@@ -24,7 +28,7 @@ const CONFIDENCE_THRESHOLD = 0.6;
 const RELEVANT_CLASSES = new Set(["cell phone", "laptop", "book", "tv"]);
 
 export interface ObjectDetectionSnapshot {
-  /** Labels currently visible, from RELEVANT_CLASSES only. */
+  /** Recently confirmed labels, from RELEVANT_CLASSES only. */
   objectsDetected: string[];
   /** True once the model has loaded and is actively sampling. */
   ready: boolean;
@@ -53,6 +57,8 @@ export function useObjectDetection(videoRef: RefObject<HTMLVideoElement | null> 
 
     let cancelled = false;
     let intervalId: ReturnType<typeof setInterval> | undefined;
+    let busy = false;
+    const confirmer = new LabelConfirmer();
 
     getCocoSsdModel()
       .then((model) => {
@@ -60,27 +66,38 @@ export function useObjectDetection(videoRef: RefObject<HTMLVideoElement | null> 
           return;
         }
 
-        snapshotRef.current.ready = true;
-
         intervalId = setInterval(() => {
           const video = videoRef.current;
           if (!video || video.readyState < 2) {
+            confirmer.reset();
+            snapshotRef.current = { objectsDetected: [], ready: false };
             return;
           }
+          if (busy) return;
 
+          busy = true;
           model
             .detect(video)
             .then((predictions) => {
-              snapshotRef.current.objectsDetected = predictions
+              const labels = predictions
                 .filter(
                   (prediction) =>
-                    prediction.score >= CONFIDENCE_THRESHOLD &&
-                    RELEVANT_CLASSES.has(prediction.class)
+                    RELEVANT_CLASSES.has(prediction.class) &&
+                    prediction.score >=
+                      (CONFIDENCE_BY_CLASS[prediction.class] ?? DEFAULT_CONFIDENCE)
                 )
                 .map((prediction) => prediction.class);
+
+              snapshotRef.current = {
+                objectsDetected: confirmer.add(labels),
+                ready: true,
+              };
             })
             .catch((error) => {
               console.warn("[proctoring] object detection tick failed:", error);
+            })
+            .finally(() => {
+              busy = false;
             });
         }, SAMPLE_INTERVAL_MS);
       })

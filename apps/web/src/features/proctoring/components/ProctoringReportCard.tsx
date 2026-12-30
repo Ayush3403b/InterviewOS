@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { AlertTriangle, CheckCircle2, ShieldCheck, UserCheck, Video, Mic, Globe, Shield } from "lucide-react";
 
 import type {
@@ -53,16 +54,26 @@ interface TimelineRowProps {
 }
 
 function TimelineRow({ event, canReview, onAcknowledge, onDismiss }: TimelineRowProps) {
+  const [expanded, setExpanded] = useState(false);
+
   return (
     <div
-      className={`flex items-start gap-2.5 border-l-2 py-1.5 pl-3 text-xs ${STATUS_ROW_STYLES[event.status]}`}
+      className={`flex flex-wrap items-start gap-2.5 border-l-2 py-1.5 pl-3 text-xs ${STATUS_ROW_STYLES[event.status]}`}
     >
       {event.cameraFrame && (
-        <img
-          src={event.cameraFrame}
-          alt=""
-          className="h-10 w-14 shrink-0 rounded object-cover border border-line"
-        />
+        <button
+          type="button"
+          onClick={() => setExpanded((open) => !open)}
+          aria-expanded={expanded}
+          aria-label={`${expanded ? "Hide" : "Enlarge"} snapshot from ${formatTime(event.occurredAt)}`}
+          className="shrink-0"
+        >
+          <img
+            src={event.cameraFrame}
+            alt=""
+            className="h-10 w-14 rounded object-cover border border-line"
+          />
+        </button>
       )}
 
       <span className="mt-0.5 shrink-0 font-mono text-ink-soft/70">
@@ -108,6 +119,16 @@ function TimelineRow({ event, canReview, onAcknowledge, onDismiss }: TimelineRow
 
       {event.status !== "DETECTED" && (
         <span className="shrink-0 text-ink-soft/60">{event.status.toLowerCase()}</span>
+      )}
+
+      {expanded && event.cameraFrame && (
+        <div className="basis-full">
+          <img
+            src={event.cameraFrame}
+            alt={`Camera snapshot: ${event.message}`}
+            className="w-full max-w-md rounded-lg border border-line"
+          />
+        </div>
       )}
     </div>
   );

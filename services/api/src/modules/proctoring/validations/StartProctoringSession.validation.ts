@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { ProctoredSubjectType } from "../types/proctoring.types";
+import { IMAGE_DATA_URL_PATTERN, ProctoredSubjectType } from "../types/proctoring.types";
 
 /**
  * Generous for the checklist's 640x480 JPEG snapshot, while keeping a
@@ -19,5 +19,9 @@ export const StartProctoringSessionSchema = z.object({
 
   consentVersion: z.string().max(20).optional(),
 
-  referenceFrame: z.string().max(REFERENCE_FRAME_MAX_LENGTH).optional(),
+  referenceFrame: z
+    .string()
+    .max(REFERENCE_FRAME_MAX_LENGTH)
+    .regex(IMAGE_DATA_URL_PATTERN)
+    .optional(),
 });

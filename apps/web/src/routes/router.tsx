@@ -1,168 +1,102 @@
+import type { ComponentType } from "react";
 import { createBrowserRouter } from "react-router-dom";
 
-import {
-  LoginPage,
-  RegisterPage,
-  VerifyEmailPage,
-  ForgotPasswordPage,
-  ResetPasswordPage,
-} from "../features/auth";
-
-import LandingPage from "../pages/LandingPage";
-import DashboardPage from "../pages/DashboardPage";
-import InterviewSessionPage from "../pages/InterviewSessionPage";
-import ResumePage from "../pages/ResumePage";
-import { AnalyticsPage } from "../pages/AnalyticsPage";
-import { PublicReportPage } from "../pages/PublicReportPage";
-import FlaggedSessionsPage from "../pages/FlaggedSessionsPage";
-import ProctoringSessionDetailPage from "../pages/ProctoringSessionDetailPage";
-import TestsPage from "../pages/TestsPage";
-import TestEditorPage from "../pages/TestEditorPage";
-import TestResultsPage from "../pages/TestResultsPage";
-import TestAttemptReviewPage from "../pages/TestAttemptReviewPage";
-import TakeTestPage from "../pages/TakeTestPage";
-import NotFoundPage from "../pages/NotFoundPage";
-
+import { PageLoading } from "../components/PageLoading";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { PublicOnlyRoute } from "./PublicOnlyRoute";
+import { lazyImport } from "./lazyImport";
+
+/** Every page is its own download, so visitors only fetch what they open. */
+const page = (load: () => Promise<{ default: ComponentType }>) => async () => ({
+  Component: (await lazyImport(load)).default,
+});
+
+const authPage = (
+  name:
+    | "LoginPage"
+    | "RegisterPage"
+    | "VerifyEmailPage"
+    | "ForgotPasswordPage"
+    | "ResetPasswordPage"
+) =>
+  page(async () => ({ default: (await import("../features/auth"))[name] }));
 
 export const router = createBrowserRouter([
-  { path: "/", element: <LandingPage /> },
-  { path: "/report/share/:shareToken", element: <PublicReportPage /> },
+  {
+    HydrateFallback: PageLoading,
+    children: [
+      { path: "/", lazy: page(() => import("../pages/LandingPage")) },
+      {
+        path: "/report/share/:shareToken",
+        lazy: page(async () => ({
+          default: (await import("../pages/PublicReportPage")).PublicReportPage,
+        })),
+      },
+      { path: "/verify-email", lazy: authPage("VerifyEmailPage") },
 
-  {
-    path: "/login",
-    element: (
-      <PublicOnlyRoute>
-        <LoginPage />
-      </PublicOnlyRoute>
-    ),
-  },
-  {
-    path: "/register",
-    element: (
-      <PublicOnlyRoute>
-        <RegisterPage />
-      </PublicOnlyRoute>
-    ),
-  },
-  { path: "/verify-email", element: <VerifyEmailPage /> },
-  {
-    path: "/forgot-password",
-    element: (
-      <PublicOnlyRoute>
-        <ForgotPasswordPage />
-      </PublicOnlyRoute>
-    ),
-  },
-  {
-    path: "/reset-password",
-    element: (
-      <PublicOnlyRoute>
-        <ResetPasswordPage />
-      </PublicOnlyRoute>
-    ),
-  },
+      {
+        element: <PublicOnlyRoute />,
+        children: [
+          { path: "/login", lazy: authPage("LoginPage") },
+          { path: "/register", lazy: authPage("RegisterPage") },
+          { path: "/forgot-password", lazy: authPage("ForgotPasswordPage") },
+          { path: "/reset-password", lazy: authPage("ResetPasswordPage") },
+        ],
+      },
 
-  {
-    path: "/app",
-    element: (
-      <ProtectedRoute>
-        <DashboardPage />
-      </ProtectedRoute>
-    ),
-  },
+      /* ── Any signed-in user ─────────────────────────────── */
+      {
+        element: <ProtectedRoute />,
+        children: [
+          { path: "/app", lazy: page(() => import("../pages/HomePage")) },
+          {
+            path: "/app/interviews/:id",
+            lazy: page(() => import("../pages/InterviewSessionPage")),
+          },
+          { path: "/app/resume", lazy: page(() => import("../pages/ResumePage")) },
+          {
+            path: "/app/analytics",
+            lazy: page(async () => ({
+              default: (await import("../pages/AnalyticsPage")).AnalyticsPage,
+            })),
+          },
+          { path: "/app/tests", lazy: page(() => import("../pages/TestsPage")) },
+          /** The link shared with candidates - signed-out visitors log in and land back here. */
+          { path: "/app/take/:code", lazy: page(() => import("../pages/TakeTestPage")) },
+        ],
+      },
 
-  {
-    path: "/app/interviews/:id",
-    element: (
-      <ProtectedRoute>
-        <InterviewSessionPage />
-      </ProtectedRoute>
-    ),
-  },
+      /* ── Recruiters, faculty and admins ─────────────────── */
+      {
+        element: <ProtectedRoute allow={["recruiter", "admin"]} />,
+        children: [
+          {
+            path: "/app/proctoring/flagged",
+            lazy: page(() => import("../pages/FlaggedSessionsPage")),
+          },
+          {
+            path: "/app/proctoring/sessions/:id",
+            lazy: page(() => import("../pages/ProctoringSessionDetailPage")),
+          },
+          { path: "/app/tests/:id", lazy: page(() => import("../pages/TestEditorPage")) },
+          {
+            path: "/app/tests/:id/results",
+            lazy: page(() => import("../pages/TestResultsPage")),
+          },
+          {
+            path: "/app/tests/:id/results/:attemptId",
+            lazy: page(() => import("../pages/TestAttemptReviewPage")),
+          },
+        ],
+      },
 
-  {
-    path: "/app/resume",
-    element: (
-      <ProtectedRoute>
-        <ResumePage />
-      </ProtectedRoute>
-    ),
-  },
+      /* ── Admins only ────────────────────────────────────── */
+      {
+        element: <ProtectedRoute allow={["admin"]} />,
+        children: [{ path: "/app/users", lazy: page(() => import("../pages/UsersPage")) }],
+      },
 
-  {
-    path: "/app/analytics",
-    element: (
-      <ProtectedRoute>
-        <AnalyticsPage />
-      </ProtectedRoute>
-    ),
+      { path: "*", lazy: page(() => import("../pages/NotFoundPage")) },
+    ],
   },
-
-  {
-    path: "/app/proctoring/flagged",
-    element: (
-      <ProtectedRoute>
-        <FlaggedSessionsPage />
-      </ProtectedRoute>
-    ),
-  },
-
-  {
-    path: "/app/proctoring/sessions/:id",
-    element: (
-      <ProtectedRoute>
-        <ProctoringSessionDetailPage />
-      </ProtectedRoute>
-    ),
-  },
-
-  {
-    path: "/app/tests",
-    element: (
-      <ProtectedRoute>
-        <TestsPage />
-      </ProtectedRoute>
-    ),
-  },
-
-  {
-    path: "/app/tests/:id",
-    element: (
-      <ProtectedRoute>
-        <TestEditorPage />
-      </ProtectedRoute>
-    ),
-  },
-
-  {
-    path: "/app/tests/:id/results",
-    element: (
-      <ProtectedRoute>
-        <TestResultsPage />
-      </ProtectedRoute>
-    ),
-  },
-
-  {
-    path: "/app/tests/:id/results/:attemptId",
-    element: (
-      <ProtectedRoute>
-        <TestAttemptReviewPage />
-      </ProtectedRoute>
-    ),
-  },
-
-  /** The link shared with candidates - signed-out visitors log in and land back here. */
-  {
-    path: "/app/take/:code",
-    element: (
-      <ProtectedRoute>
-        <TakeTestPage />
-      </ProtectedRoute>
-    ),
-  },
-
-  { path: "*", element: <NotFoundPage /> },
 ]);

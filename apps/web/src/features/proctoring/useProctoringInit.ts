@@ -9,6 +9,8 @@ import {
   isFullscreenSupported,
   requestFullscreen,
 } from "./deviceChecks";
+import { captureReferenceFrame } from "./evidence";
+import { describeFacesInDataUrl, getFaceRecognizer } from "./identity";
 import { getCocoSsdModel, getFaceLandmarker, getTfReady } from "./visionModels";
 
 import type { ProctoringInitStep, ProctoringInitStepId } from "./types";
@@ -27,8 +29,12 @@ const STEP_DEFINITIONS: Array<{
   { id: "tensorflowInit", label: "AI engine initialization", required: true },
   { id: "cocoSsdLoading", label: "Object-detection model", required: true },
   { id: "faceModelLoading", label: "Face-tracking model", required: true },
+  { id: "identityPhoto", label: "Identity photo", required: true },
   { id: "fullscreen", label: "Fullscreen mode", required: true },
 ];
+
+const PHOTO_ATTEMPTS = 5;
+const PHOTO_RETRY_MS = 600;
 
 function initialSteps(): ProctoringInitStep[] {
   return STEP_DEFINITIONS.map((def) => ({
@@ -213,6 +219,40 @@ export function useProctoringInit(): UseProctoringInitResult {
     [runStep]
   );
 
+  /**
+   * Takes the baseline photo later frames are compared with, so it's
+   * only accepted when it shows exactly one recognisable face.
+   */
+  const runIdentityPhoto = useCallback(
+    () =>
+      runStep("identityPhoto", async () => {
+        await getFaceRecognizer();
+        let message = "Your camera isn't showing a picture yet. Check it and retry.";
+
+        for (let attempt = 0; attempt < PHOTO_ATTEMPTS; attempt++) {
+          if (attempt > 0) {
+            await new Promise((resolve) => setTimeout(resolve, PHOTO_RETRY_MS));
+          }
+
+          const photo = captureReferenceFrame(videoRef.current);
+          if (!photo) continue;
+
+          const faces = await describeFacesInDataUrl(photo);
+          if (faces.length === 1) {
+            setReferenceFrame(photo);
+            return { passed: true, message: "Photo taken." };
+          }
+          message =
+            faces.length === 0
+              ? "No clear face found. Face the camera in good light and retry."
+              : "More than one face found. Make sure you're alone and retry.";
+        }
+
+        return { passed: false, message };
+      }),
+    [runStep]
+  );
+
   const enterFullscreen = useCallback(async () => {
     if (!isFullscreenSupported()) {
       updateStep("fullscreen", {
@@ -293,6 +333,9 @@ export function useProctoringInit(): UseProctoringInitResult {
         case "faceModelLoading":
           await runFaceModelLoading();
           return;
+        case "identityPhoto":
+          await runIdentityPhoto();
+          return;
         case "fullscreen":
           await enterFullscreen();
           return;
@@ -308,6 +351,7 @@ export function useProctoringInit(): UseProctoringInitResult {
       runTensorflowInit,
       runCocoSsdLoading,
       runFaceModelLoading,
+      runIdentityPhoto,
       enterFullscreen,
     ]
   );
@@ -321,7 +365,7 @@ export function useProctoringInit(): UseProctoringInitResult {
       if (!browserOk) return;
 
       await runDeviceCompatibility();
-      await runCameraAndMic();
+      const cameraOk = await runCameraAndMic();
 
       // Model loading and connection quality don't depend on each
       // other, so run them together rather than serially.
@@ -331,20 +375,13 @@ export function useProctoringInit(): UseProctoringInitResult {
         runFaceModelLoading(),
       ]);
 
-      // Capture initial reference frame baseline if video is active
-      if (videoRef.current && videoRef.current.videoWidth > 0) {
-        try {
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.min(640, videoRef.current.videoWidth);
-          canvas.height = Math.min(480, videoRef.current.videoHeight);
-          const ctx = canvas.getContext("2d");
-          if (ctx) {
-            ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
-            setReferenceFrame(canvas.toDataURL("image/jpeg", 0.7));
-          }
-        } catch {
-          // Non-blocking
-        }
+      if (cameraOk) {
+        await runIdentityPhoto();
+      } else {
+        updateStep("identityPhoto", {
+          status: "failed",
+          message: "Needs the camera. Fix it above, then retry.",
+        });
       }
       // Fullscreen is intentionally not run here - it requires a
       // user gesture, so the UI must call enterFullscreen() from a
@@ -360,6 +397,8 @@ export function useProctoringInit(): UseProctoringInitResult {
     runTensorflowInit,
     runCocoSsdLoading,
     runFaceModelLoading,
+    runIdentityPhoto,
+    updateStep,
   ]);
 
   const requiredSteps = steps.filter((step) => step.required);

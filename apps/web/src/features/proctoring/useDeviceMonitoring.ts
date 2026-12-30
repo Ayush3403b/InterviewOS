@@ -34,6 +34,8 @@ export function useDeviceMonitoring(
   onEvent: (event: DeviceEvent) => void
 ) {
   const onEventRef = useRef(onEvent);
+  /** Devices reported as lost and not yet back. */
+  const lostRef = useRef({ camera: false, mic: false });
 
   useEffect(() => {
     onEventRef.current = onEvent;
@@ -60,8 +62,19 @@ export function useDeviceMonitoring(
     const videoTrack = stream.getVideoTracks()[0];
     const audioTrack = stream.getAudioTracks()[0];
 
-    const handleVideoEnded = () => onEventRef.current("camera_disconnected");
-    const handleAudioEnded = () => onEventRef.current("mic_disconnected");
+    // A replacement stream after a loss means the device is back.
+    if (lostRef.current.camera && videoTrack) onEventRef.current("camera_reconnected");
+    if (lostRef.current.mic && audioTrack) onEventRef.current("mic_reconnected");
+    lostRef.current = { camera: false, mic: false };
+
+    const handleVideoEnded = () => {
+      lostRef.current.camera = true;
+      onEventRef.current("camera_disconnected");
+    };
+    const handleAudioEnded = () => {
+      lostRef.current.mic = true;
+      onEventRef.current("mic_disconnected");
+    };
     const handleVideoUnmute = () => onEventRef.current("camera_reconnected");
     const handleAudioUnmute = () => onEventRef.current("mic_reconnected");
 

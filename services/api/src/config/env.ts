@@ -52,6 +52,13 @@ export const env = {
 
   PORT: Number(process.env.PORT ?? 5000),
 
+  /**
+   * How many reverse proxies sit in front of the API. Behind a host's
+   * proxy, 0 makes every visitor share one IP - and so one rate limit.
+   * Never set it higher than the real count: that lets clients fake their IP.
+   */
+  TRUST_PROXY_HOPS: Number(process.env.TRUST_PROXY_HOPS ?? 0),
+
   MONGO_URI: required("MONGO_URI"),
 
   JWT_SECRET: requiredSecret("JWT_SECRET"),

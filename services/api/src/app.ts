@@ -6,6 +6,8 @@ import cookieParser from "cookie-parser";
 import morgan from "morgan";
 import routes from "./routes";
 
+import { env } from "./config/env";
+
 import { errorMiddleware } from "./middlewares/error.middleware";
 import { notFoundMiddleware } from "./middlewares/notFound.middleware";
 import { requestIdMiddleware } from "./middlewares/requestId.middleware";
@@ -14,6 +16,8 @@ import { apiRateLimiter } from "./middlewares/rateLimit.middleware";
 
 
 const app = express();
+
+app.set("trust proxy", env.TRUST_PROXY_HOPS);
 
 app.use(requestIdMiddleware);
 

@@ -1,16 +1,39 @@
 import { apiClient } from "../../lib/apiClient";
 
 import type {
+  AdminOverview,
+  AiBudget,
   CreateSessionPayload,
   InterviewSessionDetail,
   InterviewSessionSummary,
   InterviewStatistics,
+  RecruiterOverview,
 } from "./types";
 
 interface ApiEnvelope<T> {
   success: boolean;
   message: string;
   data: T;
+}
+
+/** Mirrors GET /api/v1/dashboard/recruiter. */
+export async function getRecruiterOverview(): Promise<RecruiterOverview> {
+  const res = await apiClient.get<ApiEnvelope<RecruiterOverview>>(
+    "/dashboard/recruiter"
+  );
+  return res.data.data;
+}
+
+/** Mirrors GET /api/v1/dashboard/admin. */
+export async function getAdminOverview(): Promise<AdminOverview> {
+  const res = await apiClient.get<ApiEnvelope<AdminOverview>>("/dashboard/admin");
+  return res.data.data;
+}
+
+/** Mirrors GET /api/v1/ai-usage/budget. */
+export async function getAiBudget(): Promise<AiBudget> {
+  const res = await apiClient.get<ApiEnvelope<AiBudget>>("/ai-usage/budget");
+  return res.data.data;
 }
 
 /** Mirrors GET /api/v1/interview-sessions (InterviewSessionRoutes.ts). */

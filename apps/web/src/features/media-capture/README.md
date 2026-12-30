@@ -33,8 +33,9 @@ const proctoring = useProctoring({
 });
 
 const handleStartCamera = async () => {
-  await camera.start();
-  proctoring.sendSignal({ cameraState: "started" });
+  if (await camera.start()) {
+    proctoring.sendSignal({ cameraState: "started" });
+  }
 };
 
 const handleFetchLocation = async () => {

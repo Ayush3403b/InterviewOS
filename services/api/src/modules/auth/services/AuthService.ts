@@ -6,6 +6,8 @@ import { BaseService } from "../../../shared/services/BaseService";
 
 import { UserService } from "../../users/services/UserService";
 
+import { UserStatus } from "../../users/types/user.types";
+
 import { RegisterUserDto } from "../dtos/RegisterUser.dto";
 
 import { RegisterResponse } from "../responses/RegisterResponse";
@@ -268,6 +270,8 @@ export class AuthService extends BaseService<UserService> {
       );
     }
 
+    this.assertNotSuspended(user);
+
     // Update last login
     const updatedUser = await this.repository.updateLastLogin(
       user.id
@@ -295,6 +299,16 @@ export class AuthService extends BaseService<UserService> {
       accessToken,
       refreshToken
     );
+  }
+
+  private assertNotSuspended(user: { status: UserStatus }): void {
+    if (user.status === UserStatus.SUSPENDED) {
+      throw new ApiError(
+        403,
+        "This account has been suspended. Contact an administrator.",
+        ErrorCode.FORBIDDEN
+      );
+    }
   }
 
   public async forgotPassword(
@@ -440,6 +454,8 @@ export class AuthService extends BaseService<UserService> {
         ErrorCode.UNAUTHORIZED
       );
     }
+
+    this.assertNotSuspended(user);
 
     // Generate new access token
     const accessToken =
