@@ -15,6 +15,14 @@ import { useAuthStore } from "../store";
 import { getApiErrorMessage } from "../../../lib/apiClient";
 import { homePathForRole } from "../../../routes/homePathForRole";
 
+/** Created by `npm run seed:demo`, removed by `npm run clean:demo`. */
+const DEMO_PASSWORD = "DemoPassword123!";
+const DEMO_ACCOUNTS = [
+  { role: "Student", email: "demo.student@interviewos.local" },
+  { role: "Recruiter", email: "demo.recruiter@interviewos.local" },
+  { role: "Admin", email: "demo.admin@interviewos.local" },
+];
+
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -35,13 +43,11 @@ export default function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({ resolver: zodResolver(loginSchema) });
 
-  /* --- DEV DEMO QUICK LOGIN (REMOVABLE) --- */
-  const handleQuickDemo = (email: string) => {
+  const fillDemoAccount = (email: string) => {
     setValue("email", email, { shouldValidate: true });
-    setValue("password", "DemoPassword123!", { shouldValidate: true });
+    setValue("password", DEMO_PASSWORD, { shouldValidate: true });
     setFormError(null);
   };
-  /* ---------------------------------------- */
 
   const redirectTo =
     (location.state as { from?: string } | null)?.from ?? null;
@@ -133,39 +139,28 @@ export default function LoginPage() {
           Sign in
         </Button>
 
-        {/* --- DEV DEMO QUICK LOGIN - never in production builds --- */}
-        {import.meta.env.DEV && (
-          <div className="mt-6 rounded-lg border border-slate-700/60 bg-slate-800/40 p-3 text-xs text-slate-300">
-            <div className="mb-2 flex items-center justify-between font-semibold text-slate-200">
-              <span>🧪 Developer Quick Demo Accounts</span>
-              <span className="text-[10px] text-slate-400 font-normal">Pass: DemoPassword123!</span>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => handleQuickDemo("demo.student@interviewos.local")}
-                className="rounded bg-slate-700/80 px-2 py-1.5 text-center text-slate-200 hover:bg-slate-600 transition"
-              >
-                🎓 Student
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickDemo("demo.recruiter@interviewos.local")}
-                className="rounded bg-slate-700/80 px-2 py-1.5 text-center text-slate-200 hover:bg-slate-600 transition"
-              >
-                💼 Recruiter
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickDemo("demo.admin@interviewos.local")}
-                className="rounded bg-slate-700/80 px-2 py-1.5 text-center text-slate-200 hover:bg-slate-600 transition"
-              >
-                👑 Admin
-              </button>
-            </div>
-          </div>
-        )}
-        {/* ---------------------------------------- */}
+        {/* TEMPORARY: shown on the live site too. Delete before real users sign up. */}
+        <div className="rounded-lg border border-line bg-surface p-3.5 text-sm">
+          <p className="font-semibold text-ink">Test accounts</p>
+          <p className="mt-0.5 text-ink-soft">
+            Pick one to fill in the form. Password:{" "}
+            <span className="font-mono text-ink">{DEMO_PASSWORD}</span>
+          </p>
+          <ul className="mt-2.5 space-y-1.5">
+            {DEMO_ACCOUNTS.map(({ role, email }) => (
+              <li key={email}>
+                <button
+                  type="button"
+                  onClick={() => fillDemoAccount(email)}
+                  className="flex w-full flex-wrap justify-between gap-x-3 rounded-md border border-line bg-panel px-3 py-2 text-left transition hover:border-signal"
+                >
+                  <span className="font-medium text-ink">{role}</span>
+                  <span className="text-ink-soft">{email}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       </form>
     </AuthLayout>
   );
