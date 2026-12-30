@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { ArrowUpRight, Check } from "lucide-react";
 
 const SAMPLES = [
   {
@@ -46,54 +45,48 @@ export function SampleFeedback() {
   const sample = SAMPLES[selected];
 
   return (
-    <div>
-      <div role="group" aria-label="Interview type" className="flex flex-wrap gap-2">
-        {SAMPLES.map(({ kind }, index) => (
+    <div className="grid gap-8 lg:grid-cols-[1fr_1.35fr] lg:gap-14">
+      <div role="group" aria-label="Sample question" className="divide-y divide-ink/15 border-y border-ink/15">
+        {SAMPLES.map(({ kind, question }, index) => (
           <button
             key={kind}
             type="button"
             aria-pressed={index === selected}
             onClick={() => setSelected(index)}
-            className={`min-h-11 rounded-full px-5 text-sm font-semibold transition ${
-              index === selected
-                ? "bg-ink text-white"
-                : "bg-surface text-ink-soft hover:bg-line hover:text-ink"
+            className={`block w-full py-4 text-left transition-colors ${
+              index === selected ? "text-ink" : "text-ink-soft hover:text-ink"
             }`}
           >
-            {kind}
+            <span className={`text-sm ${index === selected ? "font-semibold text-signal-strong" : ""}`}>
+              {kind}
+            </span>
+            <span className={`mt-0.5 block text-lg leading-snug ${index === selected ? "font-semibold" : ""}`}>
+              {question}
+            </span>
           </button>
         ))}
       </div>
 
-      <div
-        aria-live="polite"
-        className="mt-6 grid overflow-hidden rounded-2xl border border-line lg:grid-cols-[1.3fr_1fr]"
-      >
-        <div className="p-6 sm:p-8">
-          <h3 className="text-xl font-semibold leading-snug sm:text-2xl">{sample.question}</h3>
-          <p className="mt-5 text-[13px] font-semibold text-ink-soft">Candidate's answer</p>
-          <p className="mt-1.5 max-w-prose leading-relaxed lg:min-h-28">{sample.answer}</p>
-        </div>
-        <div className="bg-surface p-6 sm:p-8">
-          <p className="font-display text-5xl font-semibold">
+      <div aria-live="polite" className="lg:pt-4">
+        <p className="text-xl leading-relaxed sm:text-2xl sm:leading-relaxed">“{sample.answer}”</p>
+        <div className="mt-8 grid gap-6 sm:grid-cols-[auto_1fr] sm:gap-10">
+          <p className="font-display text-6xl font-bold leading-none text-signal-strong">
             {sample.score}
-            <span className="text-lg text-ink-soft"> / 100</span>
+            <span className="block pt-2 text-sm font-medium text-ink-soft">out of 100</span>
           </p>
-          <ul className="mt-5 space-y-4 text-[15px] leading-relaxed">
-            <li className="flex gap-3">
-              <Check className="mt-1 h-4 w-4 shrink-0 text-live" />
-              {sample.good}
-            </li>
-            <li className="flex gap-3">
-              <ArrowUpRight className="mt-1 h-4 w-4 shrink-0 text-signal" />
-              {sample.next}
-            </li>
-          </ul>
+          <dl className="space-y-4 leading-relaxed">
+            <div>
+              <dt className="font-semibold">What worked</dt>
+              <dd className="text-ink-soft">{sample.good}</dd>
+            </div>
+            <div>
+              <dt className="font-semibold">What to add</dt>
+              <dd className="text-ink-soft">{sample.next}</dd>
+            </div>
+          </dl>
         </div>
+        <p className="mt-6 text-sm text-ink-soft">A sample answer and score, to show the kind of feedback you get.</p>
       </div>
-      <p className="mt-3 text-[13px] text-ink-soft">
-        Sample answers and scores, to show the kind of feedback you get.
-      </p>
     </div>
   );
 }

@@ -69,8 +69,8 @@ function RadarChart({ scores }: { scores: Record<string, number> }) {
 
   return (
     <svg
-      viewBox="0 0 240 240"
-      className="w-full max-w-[200px] mx-auto"
+      viewBox="-45 0 330 240"
+      className="w-full max-w-[260px] mx-auto"
       aria-label="Skill radar chart"
     >
       {/* Grid rings */}
@@ -115,7 +115,7 @@ function RadarChart({ scores }: { scores: Record<string, number> }) {
         const lx = cx + (maxR + PAD) * Math.cos(angle);
         const ly = cy + (maxR + PAD) * Math.sin(angle);
         const anchor =
-          Math.abs(angle) < 0.2 || Math.abs(angle - Math.PI) < 0.2
+          Math.abs(Math.cos(angle)) < 0.2
             ? "middle"
             : Math.cos(angle) > 0
             ? "start"
@@ -128,7 +128,7 @@ function RadarChart({ scores }: { scores: Record<string, number> }) {
             y={ly}
             textAnchor={anchor}
             dominantBaseline="middle"
-            fontSize={8}
+            fontSize={10}
             fill="currentColor"
             className="text-ink-soft"
           >
@@ -409,7 +409,7 @@ export function ReportCard({ report }: { report: InterviewReport }) {
         </p>
         <div className="flex flex-col sm:flex-row gap-5 items-start">
           {/* Radar */}
-          <div className="w-full sm:w-[200px] flex-shrink-0">
+          <div className="w-full sm:w-[260px] flex-shrink-0">
             <RadarChart scores={report.skillScores as unknown as Record<string, number>} />
           </div>
           {/* Bars */}

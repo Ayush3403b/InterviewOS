@@ -1,75 +1,71 @@
+import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
-import {
-  ArrowRight,
-  Code2,
-  FileText,
-  Maximize2,
-  Mic,
-  Plus,
-  ScanFace,
-  Smartphone,
-  TrendingUp,
-  Users,
-  VideoOff,
-  type LucideIcon,
-} from "lucide-react";
+import { Plus } from "lucide-react";
 
+import heroLarge from "../assets/landing/interview-1600.webp";
+import heroSmall from "../assets/landing/interview-900.webp";
+import studentPhoto from "../assets/landing/student.webp";
+import reportShot from "../assets/landing/report.webp";
+import resultsShot from "../assets/landing/results.webp";
+import monitoringShot from "../assets/landing/monitoring.webp";
 import { useAuthStore } from "../features/auth/store";
-import { HeroScene } from "../features/landing/HeroScene";
+import { ProductShot } from "../features/landing/ProductShot";
 import { SampleFeedback } from "../features/landing/SampleFeedback";
 
+/** This page has its own colours and typeface, warmer than the app's. */
+const THEME = {
+  "--color-ink": "#14213d",
+  "--color-ink-soft": "#4d5669",
+  "--color-signal": "#2456d6",
+  "--color-signal-strong": "#1b45b4",
+  "--color-peach": "#ffd3b8",
+  "--font-display": '"Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif',
+  "--font-body": '"Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif',
+} as CSSProperties;
+
 const NAV = [
-  { label: "Feedback", href: "#feedback" },
   { label: "Practice", href: "#practice" },
-  { label: "Hiring", href: "#hiring" },
+  { label: "Feedback", href: "#feedback" },
+  { label: "For recruiters", href: "#hiring" },
   { label: "Monitoring", href: "#monitoring" },
-  { label: "Questions", href: "#questions" },
 ];
 
-const PRACTICE: { icon: LucideIcon; title: string; text: string }[] = [
+const PRACTICE = [
   {
-    icon: Mic,
-    title: "Speak or type",
-    text: "Questions are read aloud. Answer by voice or keyboard, whichever feels natural.",
+    title: "Answer out loud or type",
+    text: "Questions are read to you. Reply by voice or keyboard, whichever feels natural.",
   },
   {
-    icon: Code2,
-    title: "Write real code",
-    text: "A code editor sits next to the question, so you can add working code to your answer.",
+    title: "Write code next to the question",
+    text: "Coding rounds come with an editor, so your working code is part of the answer.",
   },
   {
-    icon: FileText,
-    title: "Fix your resume",
-    text: "Match it against a job description, improve the wording and bring in your GitHub projects.",
-  },
-  {
-    icon: TrendingUp,
-    title: "See what to work on",
-    text: "Every interview ends in a report and a coaching plan, and your scores are tracked over time.",
+    title: "Get your resume ready too",
+    text: "Match it to a job description, tighten the wording and bring in your GitHub projects.",
   },
 ];
 
 const HIRING = [
   {
-    title: "Build a test",
-    text: "Type a list of topics, or upload PDFs and photos of questions. AI drafts the test and you edit it.",
+    title: "Build the test",
+    text: "Type a list of topics, or upload PDFs and photos of questions. AI drafts it and you edit.",
   },
   {
-    title: "Share one code",
-    text: "Candidates open a link or enter an 8-character code. Everyone gets the same timer and one attempt.",
+    title: "Send one code",
+    text: "Candidates open a link or enter 8 characters. Everyone gets the same timer and one attempt.",
   },
   {
-    title: "Compare results",
-    text: "Scores, pass rate and the monitoring report for each candidate sit side by side.",
+    title: "Read the results",
+    text: "Scores, pass rate and each person's monitoring report are in one table.",
   },
 ];
 
-const SIGNALS: { icon: LucideIcon; text: string }[] = [
-  { icon: ScanFace, text: "A different person takes over" },
-  { icon: Users, text: "Someone else comes into view" },
-  { icon: Smartphone, text: "A phone, book or laptop appears" },
-  { icon: Maximize2, text: "The candidate leaves fullscreen or switches tabs" },
-  { icon: VideoOff, text: "The camera is unplugged or the face is hidden" },
+const SIGNALS = [
+  "A different person takes over",
+  "Someone else comes into view",
+  "A phone, book or laptop appears",
+  "The candidate leaves fullscreen or switches tabs",
+  "The camera is unplugged or the face is hidden",
 ];
 
 const FAQ = [
@@ -91,40 +87,43 @@ const FAQ = [
   },
 ];
 
-const WRAP = "mx-auto w-full max-w-6xl px-5 sm:px-8";
+const WRAP = "mx-auto w-full max-w-[76rem] px-5 sm:px-8";
 const SECTION = "scroll-mt-16 py-16 sm:py-24";
-const HEADING = "max-w-2xl text-3xl font-semibold leading-tight sm:text-4xl";
+const HEADING = "text-balance text-3xl font-bold leading-[1.1] tracking-tight sm:text-[2.6rem]";
+const BUTTON =
+  "inline-flex min-h-12 items-center rounded-full bg-signal px-7 font-semibold text-white transition-colors hover:bg-signal-strong";
 
 export default function LandingPage() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
   const start = isAuthenticated
     ? { to: "/app", label: "Open dashboard" }
-    : { to: "/register", label: "Get started" };
+    : { to: "/register", label: "Start practicing" };
 
   return (
-    <div className="bg-panel text-ink">
-      <header className="sticky top-0 z-30 bg-ink text-white">
+    <div style={THEME} className="bg-white font-body text-ink">
+      <header className="sticky top-0 z-30 bg-(--color-peach)">
         <div className={`${WRAP} flex h-16 items-center justify-between gap-4`}>
-          <Link to="/" className="font-display text-lg font-semibold">
+          <Link to="/" className="text-xl font-bold tracking-tight">
             InterviewOS
           </Link>
-          <nav aria-label="Page sections" className="hidden gap-7 text-sm text-white/75 md:flex">
+          <nav aria-label="Page sections" className="hidden gap-8 font-medium md:flex">
             {NAV.map(({ label, href }) => (
-              <a key={href} href={href} className="hover:text-white">
+              <a key={href} href={href} className="underline-offset-4 hover:underline">
                 {label}
               </a>
             ))}
           </nav>
-          <div className="flex items-center gap-1 text-sm font-semibold sm:gap-2">
+          {/* Phones get the main button in the hero, right below this bar. */}
+          <div className="flex items-center gap-3 font-semibold">
             {!isAuthenticated && (
-              <Link to="/login" className="px-3 py-2.5 hover:text-white/75">
+              <Link to="/login" className="px-2 py-2.5 underline-offset-4 hover:underline">
                 Sign in
               </Link>
             )}
             <Link
               to={start.to}
-              className="rounded-lg bg-white px-4 py-2.5 text-ink hover:bg-white/85"
+              className="hidden rounded-full bg-ink px-5 py-2.5 text-white transition-colors hover:bg-signal-strong sm:block"
             >
               {start.label}
             </Link>
@@ -133,105 +132,140 @@ export default function LandingPage() {
       </header>
 
       <main>
-        {/* The scene overlaps the next section, so the blue field stops partway down it. */}
-        <section className="bg-[linear-gradient(to_bottom,var(--color-ink)_0,var(--color-signal-strong)_70%,var(--color-panel)_70%)]">
-          <div className={`${WRAP} pt-12 sm:pt-20`}>
-            <div className="mx-auto max-w-3xl text-center text-white">
-              <h1 className="text-balance text-4xl font-semibold leading-[1.08] sm:text-[3.25rem]">
-                Every interview, scored the same careful way.
+        {/* The photo hangs over the edge of the colour, into the next section. */}
+        <section className="bg-[linear-gradient(to_bottom,var(--color-peach)_78%,white_78%)]">
+          <div className={`${WRAP} pt-10 sm:pt-16`}>
+            <div className="grid items-end gap-x-16 gap-y-6 lg:grid-cols-[1.45fr_1fr]">
+              <h1 className="text-balance text-[2.6rem] font-bold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
+                Have the interview before the interview.
               </h1>
-              <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-white/80">
-                Practice with an AI interviewer and get honest feedback, or test candidates
-                with camera monitoring built in.
-              </p>
-              <div className="mt-8 flex flex-wrap justify-center gap-3 font-semibold">
-                <Link
-                  to={start.to}
-                  className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-signal px-6 hover:bg-[#4a84f5]"
-                >
-                  {start.label} <ArrowRight className="h-4 w-4" />
-                </Link>
-                <a
-                  href="#feedback"
-                  className="inline-flex min-h-12 items-center rounded-xl border border-white/30 px-6 hover:bg-white/10"
-                >
-                  See sample feedback
-                </a>
+              <div>
+                <p className="text-lg leading-relaxed">
+                  Rehearse with an AI interviewer that asks real questions, listens to your
+                  answers and tells you how to make them better.
+                </p>
+                <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+                  <Link to={start.to} className={BUTTON}>
+                    {start.label}
+                  </Link>
+                  <a href="#hiring" className="py-2 font-semibold underline underline-offset-4 hover:no-underline">
+                    I'm hiring
+                  </a>
+                </div>
               </div>
             </div>
-            <div className="mx-auto mt-12 max-w-5xl animate-rise-in sm:mt-16">
-              <HeroScene />
+            <img
+              src={heroLarge}
+              srcSet={`${heroSmall} 900w, ${heroLarge} 1600w`}
+              sizes="(min-width: 1216px) 1152px, 100vw"
+              width={1600}
+              height={1067}
+              fetchPriority="high"
+              alt="Two people talking across a table by a window during an interview"
+              className="mt-10 aspect-[4/3] w-full rounded-2xl object-cover object-[50%_8%] sm:mt-14 sm:aspect-[2/1]"
+            />
+          </div>
+        </section>
+
+        <section id="practice" className={SECTION}>
+          <div className={`${WRAP} grid items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-20`}>
+            <div>
+              <h2 className={HEADING}>Practice at your own desk, as often as you like</h2>
+              <dl className="mt-8 space-y-6">
+                {PRACTICE.map(({ title, text }) => (
+                  <div key={title}>
+                    <dt className="text-xl font-semibold">{title}</dt>
+                    <dd className="mt-1 max-w-md text-lg leading-relaxed text-ink-soft">{text}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            <img
+              src={studentPhoto}
+              width={1200}
+              height={799}
+              loading="lazy"
+              alt="A student concentrating on a laptop at a desk"
+              className="aspect-[5/4] w-full rounded-2xl object-cover object-[60%_50%]"
+            />
+          </div>
+        </section>
+
+        <section id="feedback" className={`${SECTION} bg-[#eaf0ff]`}>
+          <div className={WRAP}>
+            <h2 className={`${HEADING} max-w-2xl`}>Feedback that tells you what to say next time</h2>
+            <div className="mt-10">
+              <SampleFeedback />
+            </div>
+            <div className="mt-20 grid items-center gap-10 lg:grid-cols-[1.5fr_1fr] lg:gap-16">
+              <ProductShot
+                src={reportShot}
+                width={1652}
+                height={1408}
+                alt="Sample interview report with a written summary, six skill scores and two skill gaps to work on"
+              />
+              <div>
+                <h3 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                  A full report after every interview
+                </h3>
+                <p className="mt-4 text-lg leading-relaxed text-ink-soft">
+                  See where you're strong, what's holding you back and a coaching plan for
+                  closing the gap. Your scores are tracked, so you can watch them move.
+                </p>
+              </div>
             </div>
           </div>
         </section>
 
-        <section id="feedback" className={SECTION}>
+        <section id="hiring" className={`${SECTION} bg-(--color-peach)`}>
           <div className={WRAP}>
-            <h2 className={HEADING}>Feedback that tells you what to say next time</h2>
-            <p className="mb-8 mt-4 max-w-2xl text-lg text-ink-soft">
-              Pick an interview type to see a question, an answer and how it's scored.
-            </p>
-            <SampleFeedback />
-          </div>
-        </section>
-
-        <section id="practice" className={`${SECTION} bg-surface`}>
-          <div className={WRAP}>
-            <h2 className={HEADING}>Practice until the real one feels familiar</h2>
-            <ul className="mt-10 grid gap-x-12 gap-y-10 sm:grid-cols-2">
-              {PRACTICE.map(({ icon: Icon, title, text }) => (
-                <li key={title} className="flex gap-5">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-signal text-white">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <h3 className="text-xl font-semibold">{title}</h3>
-                    <p className="mt-1.5 leading-relaxed text-ink-soft">{text}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <section id="hiring" className={SECTION}>
-          <div className={WRAP}>
-            <h2 className={HEADING}>Screen a whole class or applicant list with one test</h2>
-            <ol className="mt-10 grid gap-10 md:grid-cols-3 md:gap-8">
+            <h2 className={`${HEADING} max-w-3xl`}>Hiring? Test every applicant with one link</h2>
+            <dl className="mb-12 mt-8 grid gap-8 md:grid-cols-3 md:gap-12">
               {HIRING.map(({ title, text }) => (
-                <li key={title} className="border-t-4 border-signal pt-5">
-                  <h3 className="text-xl font-semibold">{title}</h3>
-                  <p className="mt-2 leading-relaxed text-ink-soft">{text}</p>
-                </li>
+                <div key={title}>
+                  <dt className="text-xl font-semibold">{title}</dt>
+                  <dd className="mt-1.5 leading-relaxed text-ink/80">{text}</dd>
+                </div>
               ))}
-            </ol>
+            </dl>
+            <ProductShot
+              src={resultsShot}
+              width={1816}
+              height={1156}
+              alt="Sample results page: six candidates with their score, monitoring level and submission time"
+            />
           </div>
         </section>
 
-        <section id="monitoring" className={`${SECTION} bg-signal-strong text-white`}>
-          <div className={`${WRAP} grid gap-12 lg:grid-cols-2 lg:gap-16`}>
+        <section id="monitoring" className={`${SECTION} bg-ink text-white`}>
+          <div className={`${WRAP} grid items-center gap-12 lg:grid-cols-[1fr_1.35fr] lg:gap-16`}>
             <div>
               <h2 className={HEADING}>Monitoring that shows its evidence</h2>
-              <p className="mt-5 max-w-lg text-lg leading-relaxed text-white/85">
-                The checks run in the candidate's browser, so there's no video stream to
-                store. When something looks wrong, reviewers get a timeline of what
-                happened, with a photo for key moments, and make the decision themselves.
+              <p className="mt-5 text-lg leading-relaxed text-white/80">
+                The camera checks run in the candidate's browser, so there's no video stream
+                to store. You get a timeline of what happened and make the call yourself.
               </p>
+              <p className="mt-8 font-semibold text-(--color-peach)">What gets flagged</p>
+              <ul className="mt-2 divide-y divide-white/15 text-lg">
+                {SIGNALS.map((signal) => (
+                  <li key={signal} className="py-3">
+                    {signal}
+                  </li>
+                ))}
+              </ul>
             </div>
-            <ul className="divide-y divide-white/20 border-y border-white/20">
-              {SIGNALS.map(({ icon: Icon, text }) => (
-                <li key={text} className="flex items-center gap-4 py-4 text-lg">
-                  <Icon className="h-5 w-5 shrink-0" />
-                  {text}
-                </li>
-              ))}
-            </ul>
+            <ProductShot
+              src={monitoringShot}
+              width={1752}
+              height={1154}
+              alt="Sample monitoring report: a candidate left fullscreen and switched tabs, with times and review buttons"
+            />
           </div>
         </section>
 
         <section id="questions" className={SECTION}>
           <div className={`${WRAP} grid gap-8 lg:grid-cols-[1fr_1.6fr] lg:gap-16`}>
-            <h2 className={HEADING}>Common questions</h2>
+            <h2 className={HEADING}>Good to know</h2>
             <div className="divide-y divide-line border-y border-line">
               {FAQ.map(({ q, a }) => (
                 <details key={q} className="group">
@@ -239,7 +273,7 @@ export default function LandingPage() {
                     {q}
                     <Plus className="h-5 w-5 shrink-0 text-signal transition group-open:rotate-45" />
                   </summary>
-                  <p className="max-w-prose pb-6 leading-relaxed text-ink-soft">{a}</p>
+                  <p className="max-w-prose pb-6 text-lg leading-relaxed text-ink-soft">{a}</p>
                 </details>
               ))}
             </div>
@@ -247,27 +281,30 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="bg-ink text-white">
-        <div className={`${WRAP} py-16 sm:py-20`}>
-          <div className="flex flex-wrap items-center justify-between gap-8">
-            <h2 className={HEADING}>Try your first interview today</h2>
-            <Link
-              to={start.to}
-              className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-white px-6 font-semibold text-ink hover:bg-white/85"
-            >
-              {start.label} <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-          <div className="mt-14 flex flex-wrap justify-between gap-x-8 gap-y-4 border-t border-white/15 pt-6 text-sm text-white/70">
-            <p className="font-display font-semibold text-white">InterviewOS</p>
+      <footer className="bg-signal-strong text-white">
+        <div className={`${WRAP} pb-8 pt-16 sm:pt-24`}>
+          <h2 className="max-w-3xl text-balance text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl">
+            Your next interview could be a practice one.
+          </h2>
+          <Link
+            to={start.to}
+            className="mt-8 inline-flex min-h-12 items-center rounded-full bg-(--color-peach) px-7 font-semibold text-ink transition-colors hover:bg-white"
+          >
+            {start.label}
+          </Link>
+          <div className="mt-20 flex flex-wrap justify-between gap-x-8 gap-y-4 border-t border-white/25 pt-6">
+            <p className="font-bold">InterviewOS</p>
             <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-3">
               {NAV.map(({ label, href }) => (
-                <a key={href} href={href} className="hover:text-white">
+                <a key={href} href={href} className="underline-offset-4 hover:underline">
                   {label}
                 </a>
               ))}
             </nav>
           </div>
+          <p className="mt-6 text-sm text-white/75">
+            Product screens show sample data. Photos from Unsplash.
+          </p>
         </div>
       </footer>
     </div>
